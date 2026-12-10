@@ -190,11 +190,14 @@ public partial class MainWindow : Window
         if (rows.Count == 0)
         {
             CurrentTextRows.Add(new TextRow { RowNumber = 1 });
+            TxtRowCountLabel.Text = $"{CurrentTextRows.Count:N0} rows";
             return;
         }
 
         foreach (var row in rows)
             CurrentTextRows.Add(row);
+
+        TxtRowCountLabel.Text = $"{CurrentTextRows.Count:N0} rows";
     }
 
     private void LoadMainSheet()
