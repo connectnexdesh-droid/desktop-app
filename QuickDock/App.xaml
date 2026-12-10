@@ -109,19 +109,19 @@
             <Setter Property="Background" Value="{StaticResource BlueTileBrush}"/>
             <Setter Property="BorderBrush" Value="#4778A8"/>
             <Setter Property="BorderThickness" Value="1.2"/>
-            <Setter Property="Padding" Value="8,6"/>
+            <Setter Property="Padding" Value="4,2"/>
             <Setter Property="Margin" Value="4"/>
-            <Setter Property="MinHeight" Value="44"/>
-            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="MinHeight" Value="56"/>
+            <Setter Property="FontSize" Value="14"/>
             <Setter Property="FontWeight" Value="Bold"/>
         </Style>
         <Style x:Key="CopyTileButtonStyle" TargetType="{x:Type Button}" BasedOn="{StaticResource BaseButtonStyle}">
             <Setter Property="Background" Value="{StaticResource CopyTileBrush}"/>
             <Setter Property="BorderBrush" Value="#3B668F"/>
-            <Setter Property="Padding" Value="8,5"/>
+            <Setter Property="Padding" Value="4,3"/>
             <Setter Property="Margin" Value="4"/>
-            <Setter Property="MinHeight" Value="44"/>
-            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="MinHeight" Value="48"/>
+            <Setter Property="FontSize" Value="11"/>
             <Setter Property="FontWeight" Value="Bold"/>
         </Style>
 
@@ -251,8 +251,8 @@
             <Setter Property="CanUserResizeRows" Value="False"/>
             <Setter Property="CanUserResizeColumns" Value="True"/>
             <Setter Property="FontSize" Value="12"/>
-            <Setter Property="RowHeight" Value="26"/>
-            <Setter Property="ColumnHeaderHeight" Value="32"/>
+            <Setter Property="RowHeight" Value="25"/>
+            <Setter Property="ColumnHeaderHeight" Value="31"/>
             <Setter Property="RowHeaderWidth" Value="0"/>
             <Setter Property="Margin" Value="0"/>
             <Setter Property="SelectionMode" Value="Extended"/>
@@ -321,6 +321,7 @@
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
             <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+            <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}"/>
         </Style>
 
         <Style x:Key="GridEditTextStyle" TargetType="{x:Type TextBox}">
