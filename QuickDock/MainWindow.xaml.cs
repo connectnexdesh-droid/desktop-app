@@ -245,6 +245,8 @@ public partial class MainWindow : Window
             CurrentTextRows[i].RowNumber = i + 1;
 
         _database.SaveTextRows(_currentSheet, CurrentTextRows);
+        if (TxtRowCountLabel is not null)
+            TxtRowCountLabel.Text = $"{CurrentTextRows.Count:N0} rows";
         TextGrid.Items.Refresh();
     }
 
@@ -277,6 +279,88 @@ public partial class MainWindow : Window
         TextGrid.Focus();
     }
 
+    private void BulkPasteText_Click(object sender, RoutedEventArgs e) =>
+        ImportTextClipboardFromClipboard(confirm: true);
+
+    private void ImportTextClipboardFromClipboard(bool confirm)
+    {
+        try
+        {
+            var clipboardText = ClipboardService.ReadText();
+            ImportTextLines(clipboardText, confirm);
+        }
+        catch (Exception ex)
+        {
+            ShowStatus($"Bulk paste failed: {ex.Message}");
+        }
+    }
+
+    private bool ImportTextLines(string clipboardText, bool confirm)
+    {
+        if (string.IsNullOrWhiteSpace(clipboardText))
+        {
+            ShowStatus("Clipboard is empty. Copy multiple lines first.");
+            return false;
+        }
+
+        var lines = SplitClipboardLines(clipboardText);
+        if (lines.Count == 0)
+        {
+            ShowStatus("No non-empty lines were found in the clipboard.");
+            return false;
+        }
+
+        TextGrid.CommitEdit(DataGridEditingUnit.Cell, true);
+        TextGrid.CommitEdit(DataGridEditingUnit.Row, true);
+        SaveCurrentTextRows();
+
+        var lastOccupiedIndex = CurrentTextRows
+            .ToList()
+            .FindLastIndex(row => !string.IsNullOrWhiteSpace(row.Text));
+        var firstTargetRow = lastOccupiedIndex + 2;
+
+        if (confirm)
+        {
+            var answer = MessageBox.Show(
+                $"Import {lines.Count:N0} line(s) into {_currentSheet}, starting at row {firstTargetRow}?\n\nExisting TXT content will be kept; new lines are appended after the last filled row.",
+                "Confirm bulk paste",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Question);
+
+            if (answer != MessageBoxResult.Yes)
+                return false;
+        }
+
+        PushTextUndoSnapshot(_currentSheet);
+        var insertIndex = lastOccupiedIndex + 1;
+
+        foreach (var line in lines)
+        {
+            while (CurrentTextRows.Count <= insertIndex)
+                CurrentTextRows.Add(new TextRow { RowNumber = CurrentTextRows.Count + 1 });
+
+            CurrentTextRows[insertIndex].Text = line;
+            insertIndex++;
+        }
+
+        SaveCurrentTextRows();
+        var lastInserted = CurrentTextRows[Math.Min(insertIndex - 1, CurrentTextRows.Count - 1)];
+        TextGrid.SelectedItem = lastInserted;
+        TextGrid.ScrollIntoView(lastInserted);
+        ShowStatus($"{lines.Count:N0} line(s) imported into {_currentSheet} · rows {firstTargetRow}–{insertIndex}.");
+        return true;
+    }
+
+    private static bool ContainsMultipleLines(string text) =>
+        text.Contains('\\n') || text.Contains('\\r');
+
+    private static List<string> SplitClipboardLines(string text) =>
+        text.Replace("\\r\\n", "\\n")
+            .Replace('\\r', '\\n')
+            .Split('\\n')
+            .Where(line => !string.IsNullOrWhiteSpace(line))
+            .ToList();
+
     private void TextGrid_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.A)
@@ -284,6 +368,27 @@ public partial class MainWindow : Window
             TextGrid.SelectAll();
             e.Handled = true;
             return;
+        }
+
+        if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.V &&
+            e.OriginalSource is not TextBox)
+        {
+            try
+            {
+                var clipboardText = ClipboardService.ReadText();
+                if (ContainsMultipleLines(clipboardText))
+                {
+                    ImportTextLines(clipboardText, confirm: false);
+                    e.Handled = true;
+                    return;
+                }
+            }
+            catch (Exception ex)
+            {
+                ShowStatus($"Bulk paste failed: {ex.Message}");
+                e.Handled = true;
+                return;
+            }
         }
 
         if (e.Key == Key.Delete && e.OriginalSource is not TextBox)
@@ -418,6 +523,38 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.V &&
+            e.OriginalSource is not TextBox)
+        {
+            try
+            {
+                var clipboardText = ClipboardService.ReadText();
+                if (IsMultiValueClipboard(clipboardText))
+                {
+                    var startColumn = 'A';
+                    int? startRow = null;
+                    var currentCell = MainGrid.CurrentCell;
+
+                    if (currentCell.IsValid && currentCell.Item is SheetRow selectedRow &&
+                        TryGetEditableColumn(currentCell.Column, out var selectedColumn))
+                    {
+                        startColumn = selectedColumn;
+                        startRow = selectedRow.RowNumber;
+                    }
+
+                    ImportMainClipboard(clipboardText, startColumn, startRow, confirm: false);
+                    e.Handled = true;
+                    return;
+                }
+            }
+            catch (Exception ex)
+            {
+                ShowStatus($"Bulk paste failed: {ex.Message}");
+                e.Handled = true;
+                return;
+            }
+        }
+
         if (e.Key == Key.Delete && e.OriginalSource is not TextBox)
         {
             ClearSelectedCells();
@@ -433,6 +570,177 @@ public partial class MainWindow : Window
 
         SaveMainSheet();
         ShowStatus("20 rows added to the A–E sheet.");
+    }
+
+    private void BulkPasteMain_Click(object sender, RoutedEventArgs e)
+    {
+        var column = 'A';
+        if (BulkPasteColumnSelector.SelectedItem is ComboBoxItem item &&
+            item.Tag is string tag && tag.Length == 1 && "ABCDE".Contains(tag[0]))
+        {
+            column = tag[0];
+        }
+
+        try
+        {
+            var clipboardText = ClipboardService.ReadText();
+            ImportMainClipboard(clipboardText, column, startRow: null, confirm: true);
+        }
+        catch (Exception ex)
+        {
+            ShowStatus($"Bulk paste failed: {ex.Message}");
+        }
+    }
+
+    private bool ImportMainClipboard(string clipboardText, char startColumn, int? startRow, bool confirm)
+    {
+        if (string.IsNullOrWhiteSpace(clipboardText))
+        {
+            ShowStatus("Clipboard is empty. Copy text or an Excel range first.");
+            return false;
+        }
+
+        var matrix = ParseClipboardMatrix(clipboardText);
+        if (matrix.Count == 0)
+        {
+            ShowStatus("No non-empty rows were found in the clipboard.");
+            return false;
+        }
+
+        var startColumnIndex = startColumn - 'A';
+        if (startColumnIndex is < 0 or > 4)
+        {
+            ShowStatus("Choose a valid target column from A to E.");
+            return false;
+        }
+
+        var columnCount = matrix.Max(row => row.Length);
+        if (startColumnIndex + columnCount > 5)
+        {
+            ShowStatus($"This paste contains {columnCount} column(s), which will not fit from column {startColumn}. Choose an earlier target column.");
+            return false;
+        }
+
+        MainGrid.CommitEdit(DataGridEditingUnit.Cell, true);
+        MainGrid.CommitEdit(DataGridEditingUnit.Row, true);
+        SaveMainSheet();
+
+        var firstTargetRow = startRow ?? FindNextAvailableMainRow(startColumn, columnCount, matrix.Count);
+        var lastTargetColumn = (char)('A' + startColumnIndex + columnCount - 1);
+
+        if (confirm)
+        {
+            var destination = columnCount == 1
+                ? $"column {startColumn}"
+                : $"columns {startColumn}–{lastTargetColumn}";
+            var answer = MessageBox.Show(
+                $"Import {matrix.Count:N0} row(s) × {columnCount:N0} column(s) into {destination}, starting at row {firstTargetRow}?\n\nThe bulk action will be saved locally and can be undone.",
+                "Confirm A–E bulk paste",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Question);
+
+            if (answer != MessageBoxResult.Yes)
+                return false;
+        }
+
+        PushMainUndoSnapshot();
+
+        for (var rowIndex = 0; rowIndex < matrix.Count; rowIndex++)
+        {
+            var targetRow = GetOrCreateMainRow(firstTargetRow + rowIndex);
+            var fields = matrix[rowIndex];
+
+            for (var columnOffset = 0; columnOffset < columnCount; columnOffset++)
+            {
+                var value = columnOffset < fields.Length ? fields[columnOffset] : string.Empty;
+                SetColumnValue(targetRow, (char)('A' + startColumnIndex + columnOffset), value);
+            }
+        }
+
+        SaveMainSheet();
+        RefreshColumnProgress();
+        MainGrid.Items.Refresh();
+
+        var firstRow = MainRows.FirstOrDefault(row => row.RowNumber == firstTargetRow);
+        if (firstRow is not null)
+            MainGrid.ScrollIntoView(firstRow);
+
+        var destinationLabel = columnCount == 1
+            ? $"column {startColumn}"
+            : $"columns {startColumn}–{lastTargetColumn}";
+        ShowStatus($"{matrix.Count:N0} row(s) × {columnCount:N0} column(s) imported into {destinationLabel} · starting at row {firstTargetRow}.");
+        return true;
+    }
+
+    private int FindNextAvailableMainRow(char startColumn, int columnCount, int rowCount)
+    {
+        var maximumRow = MainRows.Select(row => row.RowNumber).DefaultIfEmpty(0).Max();
+
+        for (var candidate = 1; candidate <= maximumRow + 1; candidate++)
+        {
+            var available = true;
+
+            for (var rowOffset = 0; rowOffset < rowCount && available; rowOffset++)
+            {
+                var existingRow = MainRows.FirstOrDefault(row => row.RowNumber == candidate + rowOffset);
+                if (existingRow is null)
+                    continue;
+
+                for (var columnOffset = 0; columnOffset < columnCount; columnOffset++)
+                {
+                    var column = (char)(startColumn + columnOffset);
+                    if (!string.IsNullOrWhiteSpace(GetColumnValue(existingRow, column)))
+                    {
+                        available = false;
+                        break;
+                    }
+                }
+            }
+
+            if (available)
+                return candidate;
+        }
+
+        return maximumRow + 1;
+    }
+
+    private SheetRow GetOrCreateMainRow(int rowNumber)
+    {
+        var existing = MainRows.FirstOrDefault(row => row.RowNumber == rowNumber);
+        if (existing is not null)
+            return existing;
+
+        var maximumRow = MainRows.Select(row => row.RowNumber).DefaultIfEmpty(0).Max();
+        while (maximumRow < rowNumber)
+        {
+            maximumRow++;
+            MainRows.Add(new SheetRow { RowNumber = maximumRow });
+        }
+
+        return MainRows.First(row => row.RowNumber == rowNumber);
+    }
+
+    private static bool IsMultiValueClipboard(string text)
+    {
+        var matrix = ParseClipboardMatrix(text);
+        return matrix.Count > 1 || matrix.Any(row => row.Length > 1);
+    }
+
+    private static List<string[]> ParseClipboardMatrix(string text)
+    {
+        var normalized = text.Replace("\\r\\n", "\\n").Replace('\\r', '\\n');
+        var lines = normalized.Split('\\n');
+        var matrix = new List<string[]>();
+
+        foreach (var line in lines)
+        {
+            if (string.IsNullOrWhiteSpace(line))
+                continue;
+
+            matrix.Add(line.Split('\\t'));
+        }
+
+        return matrix;
     }
 
     private void SaveMainRows_Click(object sender, RoutedEventArgs e)
@@ -579,6 +887,8 @@ public partial class MainWindow : Window
             return;
 
         _database.SaveMainRows(MainRows);
+        if (MainRowCountLabel is not null)
+            MainRowCountLabel.Text = $"{MainRows.Count:N0} rows";
     }
 
     public void CopyNextText(string sheetName)
@@ -679,6 +989,12 @@ public partial class MainWindow : Window
             if (string.IsNullOrEmpty(clipboardText))
             {
                 ShowStatus("Clipboard is empty. Copy some text first.");
+                return;
+            }
+
+            if (IsMultiValueClipboard(clipboardText))
+            {
+                ImportMainClipboard(clipboardText, column, startRow: null, confirm: true);
                 return;
             }
 
