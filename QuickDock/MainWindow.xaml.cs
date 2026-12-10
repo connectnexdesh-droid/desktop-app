@@ -187,15 +187,11 @@ public partial class MainWindow : Window
         CurrentTextRows.Clear();
         var rows = _database.LoadTextRows(sheetName);
 
-        if (rows.Count == 0)
-        {
-            CurrentTextRows.Add(new TextRow { RowNumber = 1 });
-            TxtRowCountLabel.Text = $"{CurrentTextRows.Count:N0} rows";
-            return;
-        }
-
         foreach (var row in rows)
             CurrentTextRows.Add(row);
+
+        while (CurrentTextRows.Count < 10)
+            CurrentTextRows.Add(new TextRow { RowNumber = CurrentTextRows.Count + 1 });
 
         TxtRowCountLabel.Text = $"{CurrentTextRows.Count:N0} rows";
     }
@@ -216,6 +212,12 @@ public partial class MainWindow : Window
 
         foreach (var row in rows)
             MainRows.Add(row);
+
+        while (MainRows.Count < 10)
+        {
+            var nextRowNumber = MainRows.Select(row => row.RowNumber).DefaultIfEmpty(0).Max() + 1;
+            MainRows.Add(new SheetRow { RowNumber = nextRowNumber });
+        }
     }
 
     private void UpdateRowCountLabels()
@@ -437,8 +439,8 @@ public partial class MainWindow : Window
         foreach (var row in selected)
             CurrentTextRows.Remove(row);
 
-        if (CurrentTextRows.Count == 0)
-            CurrentTextRows.Add(new TextRow { RowNumber = 1 });
+        while (CurrentTextRows.Count < 10)
+            CurrentTextRows.Add(new TextRow { RowNumber = CurrentTextRows.Count + 1 });
 
         SaveCurrentTextRows();
         TextGrid.UnselectAll();
@@ -518,17 +520,30 @@ public partial class MainWindow : Window
         }), DispatcherPriority.Background);
     }
 
-    private void MainGrid_SelectAll_Click(object sender, RoutedEventArgs e)
+    private void MainGrid_SelectAll_Click(object sender, RoutedEventArgs e) =>
+        SelectAllMainCells();
+
+    private void SelectAllMainCells()
     {
-        MainGrid.SelectAll();
-        MainGrid.Focus();
+        try
+        {
+            MainGrid.Focus();
+            MainGrid.SelectAllCells();
+            ShowStatus($"Selected all cells across {MainGrid.Items.Count:N0} A–E rows.");
+        }
+        catch (Exception ex)
+        {
+            MainGrid.UnselectAll();
+            ShowStatus($"Select all failed safely: {ex.Message}");
+        }
     }
 
     private void MainGrid_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.A)
+        if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.A &&
+            e.OriginalSource is not TextBox)
         {
-            MainGrid.SelectAll();
+            SelectAllMainCells();
             e.Handled = true;
             return;
         }
@@ -862,6 +877,8 @@ public partial class MainWindow : Window
         else
         {
             RenumberMainRows();
+            while (MainRows.Count < 10)
+                MainRows.Add(new SheetRow { RowNumber = MainRows.Count + 1 });
         }
 
         SaveMainSheet();
