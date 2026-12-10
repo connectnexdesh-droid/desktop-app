@@ -96,8 +96,8 @@ public partial class FloatingWindow : Window
     private void PositionBottomRight()
     {
         var workArea = SystemParameters.WorkArea;
-        Left = workArea.Right - Width - 22;
-        Top = workArea.Bottom - Height - 70;
+        Left = workArea.Right - Width - 18;
+        Top = workArea.Bottom - Height - 84;
         _bubbleLeft = Left;
         _bubbleTop = Top;
     }
@@ -110,8 +110,8 @@ public partial class FloatingWindow : Window
         _bubbleLeft = Left;
         _bubbleTop = Top;
 
-        Width = 370;
-        Height = 500;
+        Width = 360;
+        Height = 380;
 
         var workArea = SystemParameters.WorkArea;
         var maxLeft = Math.Max(workArea.Left + 8, workArea.Right - Width - 8);
@@ -127,8 +127,8 @@ public partial class FloatingWindow : Window
     private void CollapsePanel()
     {
         PanelRoot.Visibility = Visibility.Collapsed;
-        Width = 90;
-        Height = 90;
+        Width = 68;
+        Height = 68;
         Left = _bubbleLeft;
         Top = _bubbleTop;
         BubbleRoot.Visibility = Visibility.Visible;

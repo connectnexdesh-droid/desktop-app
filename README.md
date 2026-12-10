@@ -8,7 +8,10 @@ QuickDock is a Windows desktop utility for sequential text copying, internal spr
 - TXT buttons are available in both the main window and the floating panel. Each button displays the last copied row.
 - Single-click TXT action copies the next non-empty row immediately. Double-click within the Windows double-click interval copies the previous non-empty row relative to the position before the first click.
 - The floating bubble displays the most recently used TXT sheet and row number.
-- One combined A–E sheet. Each A–E action button fills the next empty cell in its own column using the current Windows clipboard text.
+- One combined A–E sheet. Each A–E action button fills the next empty cell in its own column using a single clipboard value, or distributes multiple clipboard lines down consecutive rows.
+- Bulk paste for TXT sheets: import clipboard lines as separate rows, with an undo snapshot and a confirmation preview.
+- Bulk paste for A–E: import multiple lines into a chosen column or paste tab-separated Excel ranges across multiple columns.
+- Multi-line Ctrl+V support in both grids. A–E grid paste starts at the selected cell; clipboard rows are mapped to columns A–E.
 - A–E buttons remain separate and show the last occupied cell for each column (for example, A1, B4 or C2) in both the main window and floating panel.
 - Multi-select TXT rows with Ctrl/Shift, Select All, Delete Selected and Undo.
 - Multi-select A–E cells, clear selected cells, select rows from row headers, delete selected rows and Undo.
@@ -40,15 +43,15 @@ To publish a self-contained Windows x64 build:
 
 ## Usage
 
-1. Open QuickDock and add text rows under TXT SHEETS.
+1. Open QuickDock and add text rows under TXT SHEETS. Use Bulk paste from clipboard to append multiple lines as separate rows, or select the grid and press Ctrl+V with a multi-line clipboard.
 2. Use TXT 1–4 in the main window or floating panel to copy sequentially. Double-click a TXT button to copy the previous non-empty row.
 3. Open SETTINGS to enable or disable the master floating bubble and each action independently.
 4. Click the QD bubble once to expand the floating panel. Drag the bubble to move it without opening it.
-5. Copy any text in Windows, then press A, B, C, D or E to place it into the next empty cell in that column of the internal A–E sheet.
+5. Copy any text in Windows, then press A, B, C, D or E to place it into the next empty cell in that column. If the clipboard contains multiple lines, each line is imported into a separate row. Use the A–E Bulk paste toolbar to choose a target column or import a tab-separated Excel range.
 6. The A–E button labels show the last used cell for each column.
 7. Copy a Base32 2FA secret (or an otpauth:// URI) and press 2FA. The generated code replaces the clipboard contents.
 8. In TXT SHEETS, use Ctrl/Shift to select multiple rows. Use Select all, Delete selected and Undo.
-9. In A–E SHEET, Ctrl/drag selects multiple cells; row headers select rows. Use Clear selected cells, Delete selected rows and Undo.
+9. In A–E SHEET, Ctrl/drag selects multiple cells; row headers select rows. Use Ctrl+V to paste a multi-line or tab-separated range starting at the selected cell. Use Clear selected cells, Delete selected rows and Undo.
 10. Use Export TXT CSV to export the selected TXT sheet, or Export A–E CSV to export the full A–E sheet. Import the resulting CSV into Google Sheets.
 
 ## Security notes
