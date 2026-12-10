@@ -288,9 +288,6 @@
             <Setter Property="BorderBrush" Value="#203A56"/>
             <Setter Property="BorderThickness" Value="0,0,0,1"/>
             <Style.Triggers>
-                <Trigger Property="AlternationIndex" Value="1">
-                    <Setter Property="Background" Value="#12243A"/>
-                </Trigger>
                 <Trigger Property="IsSelected" Value="True">
                     <Setter Property="Background" Value="#173F69"/>
                     <Setter Property="Foreground" Value="#FFFFFF"/>
