@@ -475,7 +475,7 @@ public partial class MainWindow : Window
     {
         if (_undoStack.Count == 0)
         {
-            ShowStatus("There is no delete or clear action to undo.");
+            ShowStatus("There is no saved action to undo.");
             return;
         }
 
