@@ -55,6 +55,7 @@ public partial class MainWindow : Window
 
         LoadTextSheet(_currentSheet);
         LoadMainSheet();
+        UpdateRowCountLabels();
         LoadProgressState();
         UpdateTextCopyButtonLabels();
         UpdateColumnActionButtonLabels();
@@ -212,6 +213,12 @@ public partial class MainWindow : Window
 
         foreach (var row in rows)
             MainRows.Add(row);
+    }
+
+    private void UpdateRowCountLabels()
+    {
+        TxtRowCountLabel.Text = $"{CurrentTextRows.Count:N0} rows";
+        MainRowCountLabel.Text = $"{MainRows.Count:N0} rows";
     }
 
     private string GetSelectedSheetName()
