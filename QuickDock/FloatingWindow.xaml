@@ -114,15 +114,15 @@
                     <TextBlock Text="A–E  ·  LAST USED CELL" FontSize="10"
                                FontWeight="Bold" Foreground="#79B9FF" Margin="2,0,0,6"/>
                     <UniformGrid Columns="5" Margin="-3,0,-3,8">
-                        <Button x:Name="AButton" Content="A" Click="A_Click" FontSize="12"
+                        <Button x:Name="AButton" Content="A" Click="A_Click"
                                 Height="48" Padding="2" FontSize="11" Style="{StaticResource TileButtonStyle}"/>
-                        <Button x:Name="BButton" Content="B" Click="B_Click" FontSize="12"
+                        <Button x:Name="BButton" Content="B" Click="B_Click"
                                 Height="48" Padding="2" FontSize="11" Style="{StaticResource TileButtonStyle}"/>
-                        <Button x:Name="CButton" Content="C" Click="C_Click" FontSize="12"
+                        <Button x:Name="CButton" Content="C" Click="C_Click"
                                 Height="48" Padding="2" FontSize="11" Style="{StaticResource TileButtonStyle}"/>
-                        <Button x:Name="DButton" Content="D" Click="D_Click" FontSize="12"
+                        <Button x:Name="DButton" Content="D" Click="D_Click"
                                 Height="48" Padding="2" FontSize="11" Style="{StaticResource TileButtonStyle}"/>
-                        <Button x:Name="EButton" Content="E" Click="E_Click" FontSize="12"
+                        <Button x:Name="EButton" Content="E" Click="E_Click"
                                 Height="48" Padding="2" FontSize="11" Style="{StaticResource TileButtonStyle}"/>
                     </UniformGrid>
                     <Border Background="#142A43" BorderBrush="#2E4E70"
