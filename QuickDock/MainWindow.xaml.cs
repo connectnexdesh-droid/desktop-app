@@ -728,8 +728,8 @@ public partial class MainWindow : Window
 
     private static List<string[]> ParseClipboardMatrix(string text)
     {
-        var normalized = text.Replace("\\r\\n", "\\n").Replace('\\r', '\\n');
-        var lines = normalized.Split('\\n');
+        var normalized = text.Replace("\r\n", "\n").Replace('\r', '\n');
+        var lines = normalized.Split('\n');
         var matrix = new List<string[]>();
 
         foreach (var line in lines)
