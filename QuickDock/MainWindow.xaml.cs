@@ -352,12 +352,12 @@ public partial class MainWindow : Window
     }
 
     private static bool ContainsMultipleLines(string text) =>
-        text.Contains('\\n') || text.Contains('\\r');
+        text.Contains('\n') || text.Contains('\r');
 
     private static List<string> SplitClipboardLines(string text) =>
-        text.Replace("\\r\\n", "\\n")
-            .Replace('\\r', '\\n')
-            .Split('\\n')
+        text.Replace("\r\n", "\n")
+            .Replace('\r', '\n')
+            .Split('\n')
             .Where(line => !string.IsNullOrWhiteSpace(line))
             .ToList();
 
@@ -737,7 +737,7 @@ public partial class MainWindow : Window
             if (string.IsNullOrWhiteSpace(line))
                 continue;
 
-            matrix.Add(line.Split('\\t'));
+            matrix.Add(line.Split('\t'));
         }
 
         return matrix;
